@@ -2,6 +2,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
  * Hash table implementation using chaining with linked lists.
  *
@@ -23,10 +26,10 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         }
     }
 
-    // Required table field
+    // Required table field used to store chains of key-value pairs.
     protected LinkedList<Pair>[] table = null;
 
-    // Tracks the number of key-value pairs stored
+    // Tracks the number of key-value pairs stored in this map.
     private int size = 0;
 
     /**
@@ -70,6 +73,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         int oldSize = size;
         size = 0;
 
+        // Reinsert every pair from the old table into the new table.
         for (int i = 0; i < oldTable.length; i++) {
             if (oldTable[i] != null) {
                 for (Pair pair : oldTable[i]) {
@@ -78,6 +82,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
             }
         }
 
+        // Restore the correct size after rehashing.
         size = oldSize;
     }
 
@@ -99,18 +104,20 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
             throw new IllegalArgumentException();
         }
 
-        // Resize before insertion if adding one more element would make
-        // the load factor greater than or equal to 75%
+        // Resize before insertion if the next insertion would push the
+        // load factor to 75% or higher.
         if ((size + 1.0) / table.length >= 0.75) {
             resize();
         }
 
         int index = getIndex(key);
 
+        // Create a chain at this index if one does not exist yet.
         if (table[index] == null) {
             table[index] = new LinkedList<Pair>();
         }
 
+        // Add the new key-value pair to the chain and update size.
         table[index].add(new Pair(key, value));
         size++;
     }
@@ -134,6 +141,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
             return false;
         }
 
+        // Search through the chain at this index.
         for (Pair pair : table[index]) {
             if (pair.key.equals(key)) {
                 return true;
@@ -160,6 +168,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         int index = getIndex(key);
 
         if (table[index] != null) {
+            // Search through the chain at this index for the key.
             for (Pair pair : table[index]) {
                 if (pair.key.equals(key)) {
                     return pair.value;
@@ -187,6 +196,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         int index = getIndex(key);
 
         if (table[index] != null) {
+            // Search for the key in the chain so it can be removed.
             for (int i = 0; i < table[index].size(); i++) {
                 Pair pair = table[index].get(i);
                 if (pair.key.equals(key)) {
@@ -206,6 +216,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
      */
     @Override
     public void clear() {
+        // Clear each index without changing array capacity.
         for (int i = 0; i < table.length; i++) {
             table[i] = null;
         }
@@ -241,6 +252,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     public List<KeyType> getKeys() {
         LinkedList<KeyType> keys = new LinkedList<KeyType>();
 
+        // Collect keys from every non-empty chain in the table.
         for (int i = 0; i < table.length; i++) {
             if (table[i] != null) {
                 for (Pair pair : table[i]) {
@@ -250,5 +262,122 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         }
 
         return keys;
+    }
+
+    /**
+     * Tests that put() stores mappings correctly and that get() retrieves the
+     * matching values for keys that were inserted.
+     */
+    @Test
+    public void testPutAndGetValues() {
+        // Create a new map and add two mappings.
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
+        map.put("apple", 10);
+        map.put("banana", 20);
+
+        // Check that get() returns the correct values.
+        assertEquals(10, map.get("apple"));
+        assertEquals(20, map.get("banana"));
+
+        // Check that size tracks the number of inserted keys.
+        assertEquals(2, map.getSize());
+    }
+
+    /**
+     * Tests that duplicate insertions throw IllegalArgumentException and that
+     * containsKey() correctly reports whether a key is present.
+     */
+    @Test
+    public void testDuplicateInsertionAndContainsKey() {
+        // Create a map and insert one key.
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
+        map.put("x", 1);
+
+        // Verify the inserted key is present and a missing key is not.
+        assertTrue(map.containsKey("x"));
+        assertFalse(map.containsKey("y"));
+
+        // Verify a duplicate insertion throws the required exception.
+        assertThrows(IllegalArgumentException.class, () -> {
+            map.put("x", 99);
+        });
+    }
+
+    /**
+     * Tests that remove() deletes a key-value mapping, returns its value, and
+     * that get() throws NoSuchElementException afterward.
+     */
+    @Test
+    public void testRemoveAndMissingGet() {
+        // Create a map and insert two keys.
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
+        map.put("cat", 3);
+        map.put("dog", 4);
+
+        // Remove one key and check the returned value.
+        assertEquals(3, map.remove("cat"));
+
+        // Confirm the removed key is gone and size decreased.
+        assertFalse(map.containsKey("cat"));
+        assertEquals(1, map.getSize());
+
+        // Confirm get() now throws for the removed key.
+        assertThrows(NoSuchElementException.class, () -> {
+            map.get("cat");
+        });
+    }
+
+    /**
+     * Tests that clear() removes all mappings without changing the underlying
+     * capacity of the table.
+     */
+    @Test
+    public void testClearKeepsCapacity() {
+        // Create a map, store a couple of entries, and record capacity.
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>(8);
+        map.put("a", 1);
+        map.put("b", 2);
+        int originalCapacity = map.getCapacity();
+
+        // Clear the map and verify size becomes zero.
+        map.clear();
+        assertEquals(0, map.getSize());
+
+        // Verify capacity stays the same after clear().
+        assertEquals(originalCapacity, map.getCapacity());
+
+        // Verify keys are no longer present after clearing.
+        assertFalse(map.containsKey("a"));
+        assertFalse(map.containsKey("b"));
+    }
+
+    /**
+     * Tests that the table resizes at the 75% threshold, rehashes entries
+     * correctly, and that getKeys() returns the keys stored in the table.
+     */
+    @Test
+    public void testResizeAndGetKeys() {
+        // Create a small map so resize happens quickly.
+        HashTableMap<Integer, String> map = new HashTableMap<Integer, String>(4);
+
+        // Insert three keys so the third insertion triggers resize.
+        map.put(1, "one");
+        map.put(2, "two");
+        map.put(3, "three");
+
+        // Verify the capacity doubled from 4 to 8.
+        assertEquals(8, map.getCapacity());
+
+        // Verify all values are still retrievable after rehashing.
+        assertEquals("one", map.get(1));
+        assertEquals("two", map.get(2));
+        assertEquals("three", map.get(3));
+
+        // Verify getKeys() includes all inserted keys.
+        List<Integer> keys = map.getKeys();
+        assertEquals(3, keys.size());
+        assertTrue(keys.contains(1));
+        assertTrue(keys.contains(2));
+        assertTrue(keys.contains(3));
     }
 }
