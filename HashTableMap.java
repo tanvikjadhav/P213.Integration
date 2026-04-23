@@ -1,15 +1,12 @@
 import java.util.LinkedList;
-import java.util.List;
 import java.util.NoSuchElementException;
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Hash table implementation using chaining with linked lists.
- *
- * @param <KeyType> type of keys stored in the table
- * @param <ValueType> type of values stored in the table
+ * Hash table implementation that uses chaining with linked lists
+ * to resolve collisions.
  */
 public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueType> {
 
@@ -17,6 +14,7 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
      * Stores a single key-value pair.
      */
     protected class Pair {
+
         public KeyType key;
         public ValueType value;
 
@@ -26,24 +24,25 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         }
     }
 
-    // Required table field used to store chains of key-value pairs.
+    // required table field
     protected LinkedList<Pair>[] table = null;
 
-    // Tracks the number of key-value pairs stored in this map.
-    private int size = 0;
+    // tracks number of key-value pairs stored in the hash table
+    private int size;
 
     /**
-     * Creates a new hash table with the given capacity.
+     * Creates a new hash table with the specified starting capacity.
      *
-     * @param capacity initial capacity
+     * @param capacity initial capacity of the hash table
      * @throws IllegalArgumentException if capacity is less than 1
      */
     @SuppressWarnings("unchecked")
     public HashTableMap(int capacity) {
         if (capacity < 1) {
-            throw new IllegalArgumentException();
+            throw new IllegalArgumentException("Capacity must be at least 1.");
         }
         table = (LinkedList<Pair>[]) new LinkedList[capacity];
+        size = 0;
     }
 
     /**
@@ -54,17 +53,24 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     }
 
     /**
-     * Computes the array index for a given key.
+     * Computes the array index for a key.
      *
      * @param key key to hash
-     * @return index in table array
+     * @return index where that key belongs
      */
     private int getIndex(KeyType key) {
-        return Math.abs(key.hashCode()) % table.length;
+        int hash = key.hashCode();
+        if (hash < 0) {
+            hash = -hash;
+        }
+        if (hash < 0) { // handles Integer.MIN_VALUE case
+            hash = 0;
+        }
+        return hash % table.length;
     }
 
     /**
-     * Doubles the capacity of the table and rehashes all key-value pairs.
+     * Doubles the table capacity and rehashes all existing key-value pairs.
      */
     @SuppressWarnings("unchecked")
     private void resize() {
@@ -73,75 +79,82 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
         int oldSize = size;
         size = 0;
 
-        // Reinsert every pair from the old table into the new table.
         for (int i = 0; i < oldTable.length; i++) {
             if (oldTable[i] != null) {
                 for (Pair pair : oldTable[i]) {
-                    put(pair.key, pair.value);
+                    int newIndex = getIndex(pair.key);
+                    if (table[newIndex] == null) {
+                        table[newIndex] = new LinkedList<Pair>();
+                    }
+                    table[newIndex].add(new Pair(pair.key, pair.value));
+                    size++;
                 }
             }
         }
 
-        // Restore the correct size after rehashing.
         size = oldSize;
     }
 
     /**
-     * Adds a new key-value pair to this table.
+     * Inserts a key-value pair into the hash table.
      *
-     * @param key the key to add
-     * @param value the value associated with the key
-     * @throws IllegalArgumentException if the key already exists
-     * @throws NullPointerException if key is null
+     * @param key key to insert
+     * @param value value to associate with key
+     * @return false if the key already exists, true otherwise
      */
     @Override
-    public void put(KeyType key, ValueType value) throws IllegalArgumentException {
+    public boolean put(KeyType key, ValueType value) {
+        int index;
+        LinkedList<Pair> chain;
+
         if (key == null) {
-            throw new NullPointerException();
+            throw new NullPointerException("Null keys are not allowed.");
         }
 
-        if (containsKey(key)) {
-            throw new IllegalArgumentException();
-        }
+        index = getIndex(key);
 
-        // Resize before insertion if the next insertion would push the
-        // load factor to 75% or higher.
-        if ((size + 1.0) / table.length >= 0.75) {
-            resize();
-        }
-
-        int index = getIndex(key);
-
-        // Create a chain at this index if one does not exist yet.
         if (table[index] == null) {
             table[index] = new LinkedList<Pair>();
         }
 
-        // Add the new key-value pair to the chain and update size.
-        table[index].add(new Pair(key, value));
+        chain = table[index];
+
+        for (Pair pair : chain) {
+            if (pair.key.equals(key)) {
+                return false;
+            }
+        }
+
+        chain.add(new Pair(key, value));
         size++;
+
+        if ((double) size / table.length >= 0.75) {
+            resize();
+        }
+
+        return true;
     }
 
     /**
-     * Checks whether this table contains the given key.
+     * Checks whether the table contains the given key.
      *
-     * @param key key to check
-     * @return true if found, false otherwise
-     * @throws NullPointerException if key is null
+     * @param key key to search for
+     * @return true if key exists, false otherwise
      */
     @Override
     public boolean containsKey(KeyType key) {
+        int index;
+
         if (key == null) {
-            throw new NullPointerException();
+            return false;
         }
 
-        int index = getIndex(key);
+        index = getIndex(key);
 
         if (table[index] == null) {
             return false;
         }
 
-        // Search through the chain at this index.
         for (Pair pair : table[index]) {
             if (pair.key.equals(key)) {
                 return true;
@@ -152,23 +165,23 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     }
 
     /**
-     * Returns the value mapped to the given key.
+     * Returns the value associated with a given key.
      *
      * @param key key to look up
-     * @return associated value
+     * @return value associated with key
      * @throws NoSuchElementException if key is not found
-     * @throws NullPointerException if key is null
      */
     @Override
     public ValueType get(KeyType key) throws NoSuchElementException {
+        int index;
+
         if (key == null) {
-            throw new NullPointerException();
+            throw new NoSuchElementException("Key not found.");
         }
 
-        int index = getIndex(key);
+        index = getIndex(key);
 
         if (table[index] != null) {
-            // Search through the chain at this index for the key.
             for (Pair pair : table[index]) {
                 if (pair.key.equals(key)) {
                     return pair.value;
@@ -176,47 +189,46 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
             }
         }
 
-        throw new NoSuchElementException();
+        throw new NoSuchElementException("Key not found.");
     }
 
     /**
-     * Removes the mapping for the given key.
+     * Removes the key-value pair associated with the given key.
      *
      * @param key key to remove
-     * @return value associated with removed key
-     * @throws NoSuchElementException if key is not found
-     * @throws NullPointerException if key is null
+     * @return removed value, or null if key was not found
      */
     @Override
-    public ValueType remove(KeyType key) throws NoSuchElementException {
+    public ValueType remove(KeyType key) {
+        int index;
+
         if (key == null) {
-            throw new NullPointerException();
+            return null;
         }
 
-        int index = getIndex(key);
+        index = getIndex(key);
 
-        if (table[index] != null) {
-            // Search for the key in the chain so it can be removed.
-            for (int i = 0; i < table[index].size(); i++) {
-                Pair pair = table[index].get(i);
-                if (pair.key.equals(key)) {
-                    ValueType removedValue = pair.value;
-                    table[index].remove(i);
-                    size--;
-                    return removedValue;
-                }
+        if (table[index] == null) {
+            return null;
+        }
+
+        for (int i = 0; i < table[index].size(); i++) {
+            Pair pair = table[index].get(i);
+            if (pair.key.equals(key)) {
+                table[index].remove(i);
+                size--;
+                return pair.value;
             }
         }
 
-        throw new NoSuchElementException();
+        return null;
     }
 
     /**
-     * Removes all key-value pairs from this table.
+     * Removes all key-value pairs from the table.
      */
     @Override
     public void clear() {
-        // Clear each index without changing array capacity.
         for (int i = 0; i < table.length; i++) {
             table[i] = null;
         }
@@ -224,9 +236,9 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     }
 
     /**
-     * Returns the number of keys stored in this table.
+     * Returns the number of stored key-value pairs.
      *
-     * @return number of stored keys
+     * @return current size
      */
     @Override
     public int getSize() {
@@ -234,9 +246,9 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     }
 
     /**
-     * Returns the current capacity of this table.
+     * Returns the current table capacity.
      *
-     * @return table capacity
+     * @return current capacity
      */
     @Override
     public int getCapacity() {
@@ -244,140 +256,131 @@ public class HashTableMap<KeyType, ValueType> implements MapADT<KeyType, ValueTy
     }
 
     /**
-     * Returns a list of all keys currently stored in this table.
-     *
-     * @return list of keys
+     * Tests constructor behavior, default capacity, custom capacity,
+     * and invalid capacity handling.
      */
-    @Override
-    public List<KeyType> getKeys() {
-        LinkedList<KeyType> keys = new LinkedList<KeyType>();
+    @Test
+    public void testConstructors() {
+        // create a map with the default constructor
+        HashTableMap<String, Integer> defaultMap = new HashTableMap<String, Integer>();
+        assertEquals(8, defaultMap.getCapacity());
+        assertEquals(0, defaultMap.getSize());
 
-        // Collect keys from every non-empty chain in the table.
-        for (int i = 0; i < table.length; i++) {
-            if (table[i] != null) {
-                for (Pair pair : table[i]) {
-                    keys.add(pair.key);
-                }
-            }
-        }
+        // create a map with a custom capacity
+        HashTableMap<String, Integer> customMap = new HashTableMap<String, Integer>(12);
+        assertEquals(12, customMap.getCapacity());
+        assertEquals(0, customMap.getSize());
 
-        return keys;
+        // verify that invalid capacities throw an exception
+        assertThrows(IllegalArgumentException.class, () -> {
+            new HashTableMap<String, Integer>(0);
+        });
     }
 
     /**
-     * Tests that put() stores mappings correctly and that get() retrieves the
-     * matching values for keys that were inserted.
+     * Tests put, containsKey, get, and duplicate key handling.
      */
     @Test
-    public void testPutAndGetValues() {
-        // Create a new map and add two mappings.
-        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
-        map.put("apple", 10);
-        map.put("banana", 20);
+    public void testPutGetContainsDuplicate() {
+        // create a fresh hash table
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>(8);
 
-        // Check that get() returns the correct values.
-        assertEquals(10, map.get("apple"));
-        assertEquals(20, map.get("banana"));
+        // insert two unique key-value pairs
+        assertTrue(map.put("A", 1));
+        assertTrue(map.put("B", 2));
 
-        // Check that size tracks the number of inserted keys.
+        // inserting a duplicate key should fail
+        assertFalse(map.put("A", 99));
+
+        // verify containsKey works correctly
+        assertTrue(map.containsKey("A"));
+        assertTrue(map.containsKey("B"));
+        assertFalse(map.containsKey("C"));
+
+        // verify get returns the correct values
+        assertEquals(1, map.get("A"));
+        assertEquals(2, map.get("B"));
+
+        // size should only count unique keys
         assertEquals(2, map.getSize());
     }
 
     /**
-     * Tests that duplicate insertions throw IllegalArgumentException and that
-     * containsKey() correctly reports whether a key is present.
+     * Tests collision handling through chaining.
      */
     @Test
-    public void testDuplicateInsertionAndContainsKey() {
-        // Create a map and insert one key.
-        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
-        map.put("x", 1);
-
-        // Verify the inserted key is present and a missing key is not.
-        assertTrue(map.containsKey("x"));
-        assertFalse(map.containsKey("y"));
-
-        // Verify a duplicate insertion throws the required exception.
-        assertThrows(IllegalArgumentException.class, () -> {
-            map.put("x", 99);
-        });
-    }
-
-    /**
-     * Tests that remove() deletes a key-value mapping, returns its value, and
-     * that get() throws NoSuchElementException afterward.
-     */
-    @Test
-    public void testRemoveAndMissingGet() {
-        // Create a map and insert two keys.
-        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>();
-        map.put("cat", 3);
-        map.put("dog", 4);
-
-        // Remove one key and check the returned value.
-        assertEquals(3, map.remove("cat"));
-
-        // Confirm the removed key is gone and size decreased.
-        assertFalse(map.containsKey("cat"));
-        assertEquals(1, map.getSize());
-
-        // Confirm get() now throws for the removed key.
-        assertThrows(NoSuchElementException.class, () -> {
-            map.get("cat");
-        });
-    }
-
-    /**
-     * Tests that clear() removes all mappings without changing the underlying
-     * capacity of the table.
-     */
-    @Test
-    public void testClearKeepsCapacity() {
-        // Create a map, store a couple of entries, and record capacity.
-        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>(8);
-        map.put("a", 1);
-        map.put("b", 2);
-        int originalCapacity = map.getCapacity();
-
-        // Clear the map and verify size becomes zero.
-        map.clear();
-        assertEquals(0, map.getSize());
-
-        // Verify capacity stays the same after clear().
-        assertEquals(originalCapacity, map.getCapacity());
-
-        // Verify keys are no longer present after clearing.
-        assertFalse(map.containsKey("a"));
-        assertFalse(map.containsKey("b"));
-    }
-
-    /**
-     * Tests that the table resizes at the 75% threshold, rehashes entries
-     * correctly, and that getKeys() returns the keys stored in the table.
-     */
-    @Test
-    public void testResizeAndGetKeys() {
-        // Create a small map so resize happens quickly.
+    public void testCollisionHandling() {
+        // capacity 4 makes 1, 5, and 9 collide
         HashTableMap<Integer, String> map = new HashTableMap<Integer, String>(4);
 
-        // Insert three keys so the third insertion triggers resize.
-        map.put(1, "one");
-        map.put(2, "two");
-        map.put(3, "three");
+        // add several colliding keys
+        assertTrue(map.put(1, "one"));
+        assertTrue(map.put(5, "five"));
+        assertTrue(map.put(9, "nine"));
 
-        // Verify the capacity doubled from 4 to 8.
+        // verify all colliding keys are still retrievable
+        assertEquals("one", map.get(1));
+        assertEquals("five", map.get(5));
+        assertEquals("nine", map.get(9));
+
+        // verify all keys are present
+        assertTrue(map.containsKey(1));
+        assertTrue(map.containsKey(5));
+        assertTrue(map.containsKey(9));
+    }
+
+    /**
+     * Tests that resizing happens at the load factor threshold
+     * and that all key-value pairs are rehashed correctly.
+     */
+    @Test
+    public void testResizeAndRehashing() {
+        // start with capacity 4
+        HashTableMap<Integer, String> map = new HashTableMap<Integer, String>(4);
+
+        // insert until load factor reaches 3/4, which should trigger resize
+        assertTrue(map.put(1, "one"));
+        assertTrue(map.put(2, "two"));
+        assertTrue(map.put(3, "three"));
+
+        // verify capacity doubled from 4 to 8
         assertEquals(8, map.getCapacity());
 
-        // Verify all values are still retrievable after rehashing.
+        // verify all old key-value pairs survived the resize
         assertEquals("one", map.get(1));
         assertEquals("two", map.get(2));
         assertEquals("three", map.get(3));
 
-        // Verify getKeys() includes all inserted keys.
-        List<Integer> keys = map.getKeys();
-        assertEquals(3, keys.size());
-        assertTrue(keys.contains(1));
-        assertTrue(keys.contains(2));
-        assertTrue(keys.contains(3));
+        // verify size is still correct after rehashing
+        assertEquals(3, map.getSize());
+    }
+
+    /**
+     * Tests remove, clear, and get on a missing key.
+     */
+    @Test
+    public void testRemoveClearAndMissingKey() {
+        // create a new hash table and add entries
+        HashTableMap<String, Integer> map = new HashTableMap<String, Integer>(8);
+        assertTrue(map.put("X", 24));
+        assertTrue(map.put("Y", 25));
+
+        // remove one existing key and verify returned value
+        assertEquals(24, map.remove("X"));
+        assertFalse(map.containsKey("X"));
+        assertEquals(1, map.getSize());
+
+        // removing a missing key should return null
+        assertNull(map.remove("missing"));
+
+        // getting a missing key should throw NoSuchElementException
+        assertThrows(NoSuchElementException.class, () -> {
+            map.get("missing");
+        });
+
+        // clear the table and verify it is empty
+        map.clear();
+        assertEquals(0, map.getSize());
+        assertFalse(map.containsKey("Y"));
     }
 }
