@@ -20,16 +20,19 @@ public class Graph_Placeholder implements GraphADT<String, Double> {
     }
 
     public boolean insertNode(String data) {
-        if(path.size() < 4) { path.add(data); return true; }
-        else return false;
+        if (path.size() < 4) {
+            path.add(data);
+            return true;
+        }
+        return false;
     }
 
     public boolean removeNode(String data) {
-        if(path.size() > 3 && path.contains(data)) {
+        if (path.size() > 3 && path.contains(data)) {
             path.remove(data);
             return true;
         }
-        else return false;
+        return false;
     }
 
     public boolean containsNode(String data) {
@@ -49,42 +52,62 @@ public class Graph_Placeholder implements GraphADT<String, Double> {
     }
 
     public boolean containsEdge(String pred, String succ) {
-        for(int i=1;i<path.size();i++)
-            if(path.get(i-1).equals(pred) && path.get(i).equals(succ)) return true;
+        for (int i = 1; i < path.size(); i++) {
+            if (path.get(i - 1).equals(pred) && path.get(i).equals(succ))
+                return true;
+        }
         return false;
     }
 
     public Double getEdge(String pred, String succ) {
-        for(int i=1;i<path.size();i++)
-            if(path.get(i-1).equals(pred) && path.get(i).equals(succ))
-            return (double)i;
-        throw new NoSuchElementException();
+        for (int i = 1; i < path.size(); i++) {
+            if (path.get(i - 1).equals(pred) && path.get(i).equals(succ))
+                return (double) i;
         }
+        throw new NoSuchElementException();
+    }
 
-        public int getEdgeCount() {
+    public int getEdgeCount() {
         return path.size() - 1;
     }
 
     public List<String> shortestPathData(String start, String end) {
         boolean capture = false;
         ArrayList<String> list = new ArrayList<>();
-        for(int i=0;i<path.size();i++) {
-            if(path.get(i).equals(start)) capture=true;	
-            if(capture == true) list.add(path.get(i));
-            if(path.get(i).equals(end)) capture=false;
+
+        for (int i = 0; i < path.size(); i++) {
+            if (path.get(i).equals(start))
+                capture = true;
+
+            if (capture)
+                list.add(path.get(i));
+
+            if (path.get(i).equals(end))
+                capture = false;
         }
+
         return list;
     }
 
     public double shortestPathCost(String start, String end) {
         boolean capture = false;
         double sum = 0;
-        for(int i=0;i<path.size();i++) {
-            if(capture == true) sum += i;
-            if(path.get(i).equals(start)) capture=true;
-            else if(path.get(i).equals(end)) capture=false;
+
+        for (int i = 0; i < path.size(); i++) {
+            if (capture)
+                sum += i;
+
+            if (path.get(i).equals(start))
+                capture = true;
+            else if (path.get(i).equals(end))
+                capture = false;
         }
+
         return sum;
     }
 
+    @Override
+    public List<String> getAllNodes() {
+        return new ArrayList<>(path);
+    }
 }
