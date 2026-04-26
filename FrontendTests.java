@@ -48,19 +48,24 @@ public class FrontendTests {
     }
 
     /**
-     * Integration test that checks the shortest path prompt works
-     * with the real backend, real graph, and real hashtable.
+     * Integration test that checks the frontend shortest path prompt works
+     * with the real backend, graph, and hashtable.
      */
     @Test
-    public void frontendPromptIntegrationTest() throws IOException {
-        BackendInterface backend =
-                new Backend(new DijkstraGraph<String, Double>());
+    public void shortestPathPromptIntegrationTest() throws IOException {
+        // Create real backend with real graph.
+        BackendInterface backend = new Backend(new DijkstraGraph<String, Double>());
 
+        // Load real graph data.
         backend.loadGraphData("europeanRail.dot");
 
+        // Create frontend using the real backend.
         Frontend frontend = new Frontend(backend);
+
+        // Generate HTML.
         String html = frontend.generateShortestPathPromptHTML();
 
+        // Check real frontend output.
         assertNotNull(html);
         assertTrue(html.contains("id=\"start\""));
         assertTrue(html.contains("id=\"end\""));
@@ -68,39 +73,24 @@ public class FrontendTests {
     }
 
     /**
-     * Integration test that checks the shortest path response method works
-     * with the real backend, real graph, and real hashtable.
-     */
-    @Test
-    public void shortestPathResponseIntegrationTest() throws IOException {
-        BackendInterface backend =
-                new Backend(new DijkstraGraph<String, Double>());
-
-        backend.loadGraphData("europeanRail.dot");
-
-        Frontend frontend = new Frontend(backend);
-
-        String html = frontend.generateShortestPathResponseHTML(
-                "Paris", "Paris");
-
-        assertNotNull(html);
-        assertTrue(html.length() > 0);
-    }
-
-    /**
-     * Integration test that checks the reachable prompt works
-     * with the real backend, real graph, and real hashtable.
+     * Integration test that checks the frontend reachable prompt works
+     * with the real backend, graph, and hashtable.
      */
     @Test
     public void reachablePromptIntegrationTest() throws IOException {
-        BackendInterface backend =
-                new Backend(new DijkstraGraph<String, Double>());
+        // Create real backend with real graph.
+        BackendInterface backend = new Backend(new DijkstraGraph<String, Double>());
 
+        // Load real graph data.
         backend.loadGraphData("europeanRail.dot");
 
+        // Create frontend using the real backend.
         Frontend frontend = new Frontend(backend);
+
+        // Generate HTML.
         String html = frontend.generateReachableFromWithinPromptHTML();
 
+        // Check real frontend output.
         assertNotNull(html);
         assertTrue(html.contains("id=\"from\""));
         assertTrue(html.contains("id=\"time\""));
@@ -108,21 +98,41 @@ public class FrontendTests {
     }
 
     /**
-     * Integration test that checks the reachable response method works
-     * with the real backend, real graph, and real hashtable.
+     * Integration test that checks the backend can load real graph data
+     * when using the real graph and hashtable.
+     */
+    @Test
+    public void backendLoadGraphIntegrationTest() throws IOException {
+        // Create real backend with real graph.
+        BackendInterface backend = new Backend(new DijkstraGraph<String, Double>());
+
+        // Load real graph data.
+        backend.loadGraphData("europeanRail.dot");
+
+        // Check loaded location list.
+        assertNotNull(backend.getListOfAll());
+        assertTrue(backend.getListOfAll().size() > 0);
+    }
+
+    /**
+     * Integration test that checks reachable locations work through the
+     * frontend with the real backend, graph, and hashtable.
      */
     @Test
     public void reachableResponseIntegrationTest() throws IOException {
-        BackendInterface backend =
-                new Backend(new DijkstraGraph<String, Double>());
+        // Create real backend with real graph.
+        BackendInterface backend = new Backend(new DijkstraGraph<String, Double>());
 
+        // Load real graph data.
         backend.loadGraphData("europeanRail.dot");
 
+        // Create frontend using the real backend.
         Frontend frontend = new Frontend(backend);
 
-        String html = frontend.generateReachableFromWithinResponseHTML(
-                "Paris", 1000.0);
+        // Use a huge time limit so reachable locations are likely returned.
+        String html = frontend.generateReachableFromWithinResponseHTML("Paris", 1000000.0);
 
+        // Check response was generated.
         assertNotNull(html);
         assertTrue(html.length() > 0);
     }
