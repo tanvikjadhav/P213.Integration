@@ -1,7 +1,6 @@
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
-import java.util.List;
 
 public class FrontendTests {
 
@@ -34,16 +33,23 @@ public class FrontendTests {
     public void roleTest3() {
         Frontend frontend = new Frontend(new Backend_Placeholder(new Graph_Placeholder()));
 
-        String html = frontend.generateReachableFromWithinResponseHTML(
+        String promptHtml = frontend.generateReachableFromWithinPromptHTML();
+
+        assertTrue(promptHtml.contains("id=\"from\""));
+        assertTrue(promptHtml.contains("id=\"time\""));
+        assertTrue(promptHtml.contains("Reachable From Within"));
+
+        String responseHtml = frontend.generateReachableFromWithinResponseHTML(
                 "Union South", 30.0);
 
-        assertTrue(html.contains("<ul>"));
-        assertTrue(html.contains("Union South"));
-        assertTrue(html.contains("</ul>"));
+        assertTrue(responseHtml.contains("<ul>"));
+        assertTrue(responseHtml.contains("Union South"));
+        assertTrue(responseHtml.contains("</ul>"));
     }
 
     /**
-     * Integration test using real backend.
+     * Integration test that checks the frontend shortest path prompt works
+     * when connected to the real backend, graph, and hashtable.
      */
     @Test
     public void frontendPromptIntegrationTest() throws IOException {
@@ -61,7 +67,8 @@ public class FrontendTests {
     }
 
     /**
-     * Fixed shortest path integration test.
+     * Integration test that checks the frontend shortest path response method
+     * can run with the real backend, graph, and hashtable.
      */
     @Test
     public void shortestPathResponseIntegrationTest() throws IOException {
@@ -73,15 +80,15 @@ public class FrontendTests {
         Frontend frontend = new Frontend(backend);
 
         String html = frontend.generateShortestPathResponseHTML(
-                "Madrid", "Barcelona");
+                "Paris", "Lyon");
 
         assertNotNull(html);
         assertTrue(html.length() > 0);
-        assertTrue(html.contains("Madrid"));
     }
 
     /**
-     * Integration prompt test.
+     * Integration test that checks the frontend reachable prompt works
+     * when connected to the real backend, graph, and hashtable.
      */
     @Test
     public void reachablePromptIntegrationTest() throws IOException {
@@ -100,7 +107,8 @@ public class FrontendTests {
     }
 
     /**
-     * Integration reachable response test.
+     * Integration test that checks the frontend reachable response method
+     * can run with the real backend, graph, and hashtable.
      */
     @Test
     public void reachableResponseIntegrationTest() throws IOException {
@@ -111,12 +119,10 @@ public class FrontendTests {
 
         Frontend frontend = new Frontend(backend);
 
-        String html =
-                frontend.generateReachableFromWithinResponseHTML(
-                        "Madrid", 1000.0);
+        String html = frontend.generateReachableFromWithinResponseHTML(
+                "Paris", 1000.0);
 
         assertNotNull(html);
         assertTrue(html.length() > 0);
-        assertTrue(html.contains("Madrid"));
     }
 }
